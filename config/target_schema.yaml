@@ -1,0 +1,19 @@
+# 目标与路径配置（唯一需要随环境修改的配置）
+paths:
+  # 源根目录：其下按「公司名/」组织，公司内固定 PDF/、TXT/、JSON/ 三个子目录
+  source_root: /Users/curry_no_three/Desktop/白酒/白酒数据
+  # 目标 Excel（单一文件：一 sheet 一公司，行=指标，列=年份）
+  target_xlsx: /Users/curry_no_three/Desktop/白酒/白酒公司数据.xlsx
+  # 校验报告 / TODO 清单
+  report_dir: /Users/curry_no_three/Desktop/白酒/report
+
+# 公司注册：公司名 -> sheet 名
+companies:
+  泸州老窖:
+    sheet: 泸州老窖
+  贵州茅台:
+    sheet: 贵州茅台
+  山西汾酒:
+    sheet: 山西汾酒
+  五粮液:
+    sheet: 五粮液

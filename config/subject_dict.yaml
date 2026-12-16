@@ -1,0 +1,49 @@
+# 科目字典（与行业无关）：定义要提取的财务科目 -> 来源报表 / 行名 / 取值口径 / 目标行名
+#
+# 字段说明：
+#   statement : 来源报表（合并利润表 / 合并资产负债表 / 合并现金流量表）
+#   row       : 该科目在报表中的标准行名（1..n 个候选，短前缀即可，匹配时归一化后按前缀命中）
+#   values    : 记录哪些数值
+#               [本年]              -> 流量科目，取"本年/本期"列，1 个值
+#               [期初, 期末, 平均]    -> 存量科目，取"期末"+“期初”列并计算平均，3 个值
+#   target    : 目标 Excel 指标行名
+subjects:
+  # —— 合并利润表（流量，取本年）——
+  营收:
+    statement: 合并利润表
+    row: ["其中：营业收入"]
+    values: [本年]
+    target: 营收
+  营业利润:
+    statement: 合并利润表
+    row: ["三、营业利润"]
+    values: [本年]
+    target: 营业利润
+  营业外收入:
+    statement: 合并利润表
+    row: ["加：营业外收入"]
+    values: [本年]
+    target: 营业外收入
+
+  # —— 合并资产负债表（存量，期初/期末/平均）——
+  应收账款:     {statement: 合并资产负债表, row: [应收账款],     values: [期初, 期末, 平均], target: 应收账款}
+  应收票据:     {statement: 合并资产负债表, row: [应收票据],     values: [期初, 期末, 平均], target: 应收票据}
+  应收款项融资: {statement: 合并资产负债表, row: [应收款项融资], values: [期初, 期末, 平均], target: 应收款项融资}
+  存货:         {statement: 合并资产负债表, row: [存货],         values: [期初, 期末, 平均], target: 存货}
+  预付款项:     {statement: 合并资产负债表, row: [预付款项],     values: [期初, 期末, 平均], target: 预付款项}
+  应付账款:     {statement: 合并资产负债表, row: [应付账款],     values: [期初, 期末, 平均], target: 应付账款}
+  应付票据:     {statement: 合并资产负债表, row: [应付票据],     values: [期初, 期末, 平均], target: 应付票据}
+  预收款项:     {statement: 合并资产负债表, row: [预收款项],     values: [期初, 期末, 平均], target: 预收款项}
+  合同负债:     {statement: 合并资产负债表, row: [合同负债],     values: [期初, 期末, 平均], target: 合同负债}
+  应付职工薪酬: {statement: 合并资产负债表, row: [应付职工薪酬], values: [期初, 期末, 平均], target: 应付职工薪酬}
+  应交税费:     {statement: 合并资产负债表, row: [应交税费],     values: [期初, 期末, 平均], target: 应交税费}
+  固定资产:     {statement: 合并资产负债表, row: [固定资产],     values: [期初, 期末, 平均], target: 固定资产}
+  在建工程:     {statement: 合并资产负债表, row: [在建工程],     values: [期初, 期末, 平均], target: 在建工程}
+  无形资产:     {statement: 合并资产负债表, row: [无形资产],     values: [期初, 期末, 平均], target: 无形资产}
+
+  # —— 合并现金流量表（流量，取本年）——
+  经营活动现金流净额:
+    statement: 合并现金流量表
+    row: ["经营活动产生的现金流量净额"]
+    values: [本年]
+    target: 经营活动现金流净额
