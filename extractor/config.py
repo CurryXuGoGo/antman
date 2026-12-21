@@ -25,6 +25,12 @@ def subjects():
 
 
 @lru_cache(maxsize=None)
+def notes_tables():
+    """附注明细表定位规则（subject_dict.yaml 的 notes_tables 段）：{表名: {title_pattern, header_keywords, value_column}}。"""
+    return _load("subject_dict.yaml").get("notes_tables", {})
+
+
+@lru_cache(maxsize=None)
 def migration():
     return _load("standard_migration.yaml")
 
@@ -36,6 +42,11 @@ def target():
 
 def load_all():
     return {"subjects": subjects(), "migration": migration(), "target": target()}
+
+
+def company_sheet_names():
+    """按 target_schema 的 companies 顺序返回各公司 sheet 名（未配置 sheet 则用公司名）。"""
+    return [c.get("sheet", name) for name, c in target().get("companies", {}).items()]
 
 
 def statement_kind_and_name(subject):
@@ -80,6 +91,7 @@ def set_config_dir(path):
     global _CONFIG_DIR
     _CONFIG_DIR = path
     subjects.cache_clear()
+    notes_tables.cache_clear()
     migration.cache_clear()
     target.cache_clear()
     log.info("使用配置目录：%s", path)

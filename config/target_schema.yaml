@@ -4,6 +4,8 @@ paths:
   source_root: /Users/curry_no_three/Desktop/白酒/白酒数据
   # 目标 Excel（单一文件：一 sheet 一公司，行=指标，列=年份）
   target_xlsx: /Users/curry_no_three/Desktop/白酒/白酒公司数据.xlsx
+  # 按年镜像 Excel（一 sheet 一年度，行=指标，列=公司；每次写完 target_xlsx 后由其整体重建）
+  target_xlsx_by_year: /Users/curry_no_three/Desktop/白酒/白酒公司数据_按年.xlsx
   # 校验报告 / TODO 清单
   report_dir: /Users/curry_no_three/Desktop/白酒/report
 

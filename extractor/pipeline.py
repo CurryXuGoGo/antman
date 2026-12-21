@@ -2,9 +2,11 @@
 import os
 import re
 
-from . import aggregate, config as cfg, match, pdf_to_text, reconstruct, segment
+import openpyxl
+
+from . import aggregate, config as cfg, match, notes_table, pdf_to_text, reconstruct, segment
 from .log import get_logger
-from .writer import write_company
+from .writer import write_by_year, write_company
 
 log = get_logger("extractor.pipeline")
 
@@ -17,14 +19,15 @@ def parse_year(filename):
 
 
 def expand_metric_order(subjects):
-    """按 subject_dict 顺序，把存量科目展开为 期初/期末/平均 三个指标行。"""
+    """按 subject_dict 顺序展开指标行：流量科目 1 行；存量科目按 values 列出的项（期初/期末/平均）各 1 行。"""
     order = []
     for subj in subjects.values():
-        if subj.get("values") and subj["values"][0] == "本年":
+        values = subj.get("values", [])
+        if values and values[0] == "本年":
             order.append(subj["target"])
         else:
-            for suffix in ["期初", "期末", "平均"]:
-                order.append(subj["target"] + "_" + suffix)
+            for item in values:
+                order.append(subj["target"] + "_" + item)
     return order
 
 
@@ -45,6 +48,12 @@ def extract_company(company, years=None, force=False, write=True):
         return []
 
     metric_order = expand_metric_order(subjects)
+    # 附注明细表的已知行名（归一化）：用于折行/竖排标签的归属判断
+    notes_cfg = cfg.notes_tables()
+    known_labels = {match.match_key("合计")}
+    for subj in subjects.values():
+        if subj.get("statement") in notes_cfg:
+            known_labels.update(match.match_key(r) for r in subj.get("row", []))
     records = []
 
     files = sorted(fn for fn in os.listdir(pdf_dir)
@@ -68,15 +77,28 @@ def extract_company(company, years=None, force=False, write=True):
 
         def get_parsed(statement_name):
             if statement_name not in parsed_cache:
-                stmt = segment.find_statement(statements, "合并", statement_name)
-                if stmt is None:
-                    log.warning("%s@%d：未找到报表 合并%s", company, year, statement_name)
-                    parsed_cache[statement_name] = None
+                json_path = os.path.join(json_dir, f"{base}_{statement_name}.json")
+                notes_cfg = cfg.notes_tables().get(statement_name)
+                if notes_cfg:
+                    table_cfg = dict(notes_cfg, name=statement_name)
+                    # 附注明细表（如 存货分类）：按标题在附注中定位，按坐标重建
+                    start = notes_table.find_table_start(pages, table_cfg)
+                    if start is None:
+                        log.warning("%s@%d：未定位附注表 %s", company, year, statement_name)
+                        parsed_cache[statement_name] = None
+                    else:
+                        parsed_cache[statement_name] = notes_table.parse_notes_table(
+                            pdf_path, json_path, pages, start, table_cfg, known_labels, force=force
+                        )
                 else:
-                    json_path = os.path.join(json_dir, f"{base}_{statement_name}.json")
-                    parsed_cache[statement_name] = reconstruct.parse_statement(
-                        pdf_path, json_path, stmt, force=force
-                    )
+                    stmt = segment.find_statement(statements, "合并", statement_name)
+                    if stmt is None:
+                        log.warning("%s@%d：未找到报表 合并%s", company, year, statement_name)
+                        parsed_cache[statement_name] = None
+                    else:
+                        parsed_cache[statement_name] = reconstruct.parse_statement(
+                            pdf_path, json_path, stmt, force=force
+                        )
             return parsed_cache[statement_name]
 
         for subject_name, subj in subjects.items():
@@ -101,5 +123,17 @@ def extract_company(company, years=None, force=False, write=True):
                 log.info("提取 %s@%d %s = %s", company, year, metric, value)
 
     if write:
-        write_company(target_xlsx, sheet_name, metric_order, records, force=force)
+        by_year_xlsx = t["paths"].get("target_xlsx_by_year")
+        # 公式格（如手加的 ROCE 行）的缓存值在 write_company 重新保存后会丢失，须在保存前读取
+        cached_wb = None
+        if by_year_xlsx and os.path.exists(target_xlsx):
+            cached_wb = openpyxl.load_workbook(target_xlsx, data_only=True)
+
+        wb = write_company(target_xlsx, sheet_name, metric_order, records, force=force)
+
+        # 按年镜像：主文件写完后由其整体重建（未配置则跳过，兼容其它数据集的 config）
+        if by_year_xlsx:
+            write_by_year(wb, by_year_xlsx, cfg.company_sheet_names(), cached_wb)
+        else:
+            log.info("未配置 paths.target_xlsx_by_year，跳过生成按年文件")
     return records
