@@ -49,6 +49,28 @@ def company_sheet_names():
     return [c.get("sheet", name) for name, c in target().get("companies", {}).items()]
 
 
+def database_path():
+    """SQLite 文件路径（paths.database）；未配置或为空字符串表示不导出。"""
+    return (target().get("paths", {}).get("database") or "").strip() or None
+
+
+_REPORT_DEFAULTS = {"market": "A", "accounting_standard": "CAS", "currency": "CNY",
+                    "unit_scale": 1, "fiscal_year_end": "12-31"}
+
+
+def report_defaults():
+    """报告默认上下文（市场/准则/币种/单位/年结日），缺省项用内置默认补齐。"""
+    return dict(_REPORT_DEFAULTS, **(target().get("report_defaults") or {}))
+
+
+def company_db_config(company):
+    """某公司的数据库配置：{code, name_en, name_zh, report}，report 为合并了 report_defaults 的报告上下文。"""
+    c = target().get("companies", {}).get(company, {}) or {}
+    report = dict(report_defaults(), **(c.get("report") or {}))
+    report["unit_scale"] = int(report["unit_scale"])
+    return {"code": c.get("code"), "name_en": c.get("name_en"), "name_zh": company, "report": report}
+
+
 def statement_kind_and_name(subject):
     """subject['statement'] 形如 '合并利润表' -> (kind='合并', name='利润表')"""
     stmt = subject.get("statement", "")

@@ -6,16 +6,34 @@ paths:
   target_xlsx: /Users/curry_no_three/Desktop/白酒/白酒公司数据.xlsx
   # 按年镜像 Excel（一 sheet 一年度，行=指标，列=公司；每次写完 target_xlsx 后由其整体重建）
   target_xlsx_by_year: /Users/curry_no_three/Desktop/白酒/白酒公司数据_按年.xlsx
+  # SQLite 导出文件（为空则不导出；CLI 可用 --db 覆盖）
+  database: /Users/curry_no_three/sqlite/financial_report.db
   # 校验报告 / TODO 清单
   report_dir: /Users/curry_no_three/Desktop/白酒/report
 
-# 公司注册：公司名 -> sheet 名
+# 报告默认上下文（写 SQLite 时使用；公司可用 report: 覆盖）
+report_defaults:
+  market: A                  # A 股年报 / H 股年报
+  accounting_standard: CAS   # CAS / IFRS / HKFRS
+  currency: CNY              # ISO 4217
+  unit_scale: 1              # 报表原始单位：元=1、千元=1000、万元=10000、百万元=1000000
+  fiscal_year_end: "12-31"   # 年结日（港股可为 "03-31"）
+
+# 公司注册：公司名（= 源目录名）-> sheet 名 / 内部码 / 英文名
 companies:
   泸州老窖:
     sheet: 泸州老窖
+    code: CN_000568
+    name_en: Luzhou Laojiao Co., Ltd.
   贵州茅台:
     sheet: 贵州茅台
+    code: CN_600519
+    name_en: Kweichow Moutai Co., Ltd.
   山西汾酒:
     sheet: 山西汾酒
+    code: CN_600809
+    name_en: Shanxi Xinghuacun Fen Wine Co., Ltd.
   五粮液:
     sheet: 五粮液
+    code: CN_000858
+    name_en: Wuliangye Yibin Co., Ltd.

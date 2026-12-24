@@ -1,4 +1,4 @@
-# 科目字典（与行业无关）：定义要提取的财务科目 -> 来源报表 / 行名 / 取值口径 / 目标行名
+# 科目字典（与行业无关）：定义要提取的财务科目 -> 来源报表 / 行名 / 取值口径 / 目标行名 / 数据库字段
 #
 # 字段说明：
 #   statement : 来源报表（合并利润表 / 合并资产负债表 / 合并现金流量表），或附注明细表表名（见文末 notes_tables，如 存货分类）
@@ -8,6 +8,11 @@
 #               [期初, 期末, 平均]    -> 存量科目，取"期末"+"期初"列并计算平均，3 个值
 #               [期初, 期末]         -> 存量科目（如附注存货分类），2 个值
 #   target    : 目标 Excel 指标行名
+#   ---- 以下为 SQLite 导出字段（写入 metric 表；缺 code 的科目不导出）----
+#   code               : 指标英文名，snake_case，永久稳定，不带口径/单位/年份后缀
+#   name_en            : 英文可读名
+#   period_kind        : instant（时点值：期初/期末）/ duration（期间值：本年发生额）
+#   measurement_basis  : 计量口径，默认 reported（主报表原值）；附注明细的账面价值用 carrying_amount
 subjects:
   # —— 合并利润表（流量，取本年）——
   营收:
@@ -15,32 +20,139 @@ subjects:
     row: ["其中：营业收入"]
     values: [本年]
     target: 营收
+    code: revenue
+    name_en: Revenue
+    period_kind: duration
   营业利润:
     statement: 合并利润表
     row: ["三、营业利润"]
     values: [本年]
     target: 营业利润
+    code: operating_profit
+    name_en: Operating profit
+    period_kind: duration
   营业外收入:
     statement: 合并利润表
     row: ["加：营业外收入"]
     values: [本年]
     target: 营业外收入
+    code: non_operating_income
+    name_en: Non-operating income
+    period_kind: duration
 
   # —— 合并资产负债表（存量，期初/期末/平均）——
-  应收账款:     {statement: 合并资产负债表, row: [应收账款],     values: [期初, 期末, 平均], target: 应收账款}
-  应收票据:     {statement: 合并资产负债表, row: [应收票据],     values: [期初, 期末, 平均], target: 应收票据}
-  应收款项融资: {statement: 合并资产负债表, row: [应收款项融资], values: [期初, 期末, 平均], target: 应收款项融资}
-  存货:         {statement: 合并资产负债表, row: [存货],         values: [期初, 期末, 平均], target: 存货}
-  预付款项:     {statement: 合并资产负债表, row: [预付款项],     values: [期初, 期末, 平均], target: 预付款项}
-  应付账款:     {statement: 合并资产负债表, row: [应付账款],     values: [期初, 期末, 平均], target: 应付账款}
-  应付票据:     {statement: 合并资产负债表, row: [应付票据],     values: [期初, 期末, 平均], target: 应付票据}
-  预收款项:     {statement: 合并资产负债表, row: [预收款项],     values: [期初, 期末, 平均], target: 预收款项}
-  合同负债:     {statement: 合并资产负债表, row: [合同负债],     values: [期初, 期末, 平均], target: 合同负债}
-  应付职工薪酬: {statement: 合并资产负债表, row: [应付职工薪酬], values: [期初, 期末, 平均], target: 应付职工薪酬}
-  应交税费:     {statement: 合并资产负债表, row: [应交税费],     values: [期初, 期末, 平均], target: 应交税费}
-  固定资产:     {statement: 合并资产负债表, row: [固定资产],     values: [期初, 期末, 平均], target: 固定资产}
-  在建工程:     {statement: 合并资产负债表, row: [在建工程],     values: [期初, 期末, 平均], target: 在建工程}
-  无形资产:     {statement: 合并资产负债表, row: [无形资产],     values: [期初, 期末, 平均], target: 无形资产}
+  应收账款:
+    statement: 合并资产负债表
+    row: [应收账款]
+    values: [期初, 期末, 平均]
+    target: 应收账款
+    code: accounts_receivable
+    name_en: Accounts receivable
+    period_kind: instant
+  应收票据:
+    statement: 合并资产负债表
+    row: [应收票据]
+    values: [期初, 期末, 平均]
+    target: 应收票据
+    code: notes_receivable
+    name_en: Notes receivable
+    period_kind: instant
+  应收款项融资:
+    statement: 合并资产负债表
+    row: [应收款项融资]
+    values: [期初, 期末, 平均]
+    target: 应收款项融资
+    code: receivables_financing
+    name_en: Receivables financing
+    period_kind: instant
+  存货:
+    statement: 合并资产负债表
+    row: [存货]
+    values: [期初, 期末, 平均]
+    target: 存货
+    code: inventories
+    name_en: Inventories
+    period_kind: instant
+  预付款项:
+    statement: 合并资产负债表
+    row: [预付款项]
+    values: [期初, 期末, 平均]
+    target: 预付款项
+    code: prepayments
+    name_en: Prepayments
+    period_kind: instant
+  应付账款:
+    statement: 合并资产负债表
+    row: [应付账款]
+    values: [期初, 期末, 平均]
+    target: 应付账款
+    code: accounts_payable
+    name_en: Accounts payable
+    period_kind: instant
+  应付票据:
+    statement: 合并资产负债表
+    row: [应付票据]
+    values: [期初, 期末, 平均]
+    target: 应付票据
+    code: notes_payable
+    name_en: Notes payable
+    period_kind: instant
+  预收款项:
+    statement: 合并资产负债表
+    row: [预收款项]
+    values: [期初, 期末, 平均]
+    target: 预收款项
+    code: advance_receipts
+    name_en: Advances from customers
+    period_kind: instant
+  合同负债:
+    statement: 合并资产负债表
+    row: [合同负债]
+    values: [期初, 期末, 平均]
+    target: 合同负债
+    code: contract_liabilities
+    name_en: Contract liabilities
+    period_kind: instant
+  应付职工薪酬:
+    statement: 合并资产负债表
+    row: [应付职工薪酬]
+    values: [期初, 期末, 平均]
+    target: 应付职工薪酬
+    code: employee_benefits_payable
+    name_en: Employee benefits payable
+    period_kind: instant
+  应交税费:
+    statement: 合并资产负债表
+    row: [应交税费]
+    values: [期初, 期末, 平均]
+    target: 应交税费
+    code: taxes_payable
+    name_en: Taxes payable
+    period_kind: instant
+  固定资产:
+    statement: 合并资产负债表
+    row: [固定资产]
+    values: [期初, 期末, 平均]
+    target: 固定资产
+    code: fixed_assets
+    name_en: Fixed assets
+    period_kind: instant
+  在建工程:
+    statement: 合并资产负债表
+    row: [在建工程]
+    values: [期初, 期末, 平均]
+    target: 在建工程
+    code: construction_in_progress
+    name_en: Construction in progress
+    period_kind: instant
+  无形资产:
+    statement: 合并资产负债表
+    row: [无形资产]
+    values: [期初, 期末, 平均]
+    target: 无形资产
+    code: intangible_assets
+    name_en: Intangible assets
+    period_kind: instant
 
   # —— 合并现金流量表（流量，取本年）——
   经营活动现金流净额:
@@ -48,18 +160,101 @@ subjects:
     row: ["经营活动产生的现金流量净额"]
     values: [本年]
     target: 经营活动现金流净额
+    code: net_cash_from_operating_activities
+    name_en: Net cash generated from operating activities
+    period_kind: duration
 
   # —— 附注·合并财务报表项目注释·存货分类（账面价值：期初/期末，见下方 notes_tables）——
-  存货_原材料:     {statement: 存货分类, row: [原材料],     values: [期初, 期末], target: 存货_原材料}
-  存货_在产品:     {statement: 存货分类, row: [在产品],     values: [期初, 期末], target: 存货_在产品}
-  存货_库存商品:   {statement: 存货分类, row: [库存商品],   values: [期初, 期末], target: 存货_库存商品}
-  存货_自制半成品: {statement: 存货分类, row: [自制半成品], values: [期初, 期末], target: 存货_自制半成品}
-  存货_周转材料:   {statement: 存货分类, row: [周转材料],   values: [期初, 期末], target: 存货_周转材料}
-  存货_发出商品:   {statement: 存货分类, row: [发出商品],   values: [期初, 期末], target: 存货_发出商品}
-  存货_包装物:     {statement: 存货分类, row: [包装物],     values: [期初, 期末], target: 存货_包装物}
-  存货_低值易耗品: {statement: 存货分类, row: [低值易耗品], values: [期初, 期末], target: 存货_低值易耗品}
-  存货_委托加工物资: {statement: 存货分类, row: [委托加工物资], values: [期初, 期末], target: 存货_委托加工物资}
-  存货_在途物资:   {statement: 存货分类, row: [在途物资],   values: [期初, 期末], target: 存货_在途物资}
+  存货_原材料:
+    statement: 存货分类
+    row: [原材料]
+    values: [期初, 期末]
+    target: 存货_原材料
+    code: inventory_raw_materials
+    name_en: Inventories - raw materials
+    period_kind: instant
+    measurement_basis: carrying_amount
+  存货_在产品:
+    statement: 存货分类
+    row: [在产品]
+    values: [期初, 期末]
+    target: 存货_在产品
+    code: inventory_work_in_progress
+    name_en: Inventories - work in progress
+    period_kind: instant
+    measurement_basis: carrying_amount
+  存货_库存商品:
+    statement: 存货分类
+    row: [库存商品]
+    values: [期初, 期末]
+    target: 存货_库存商品
+    code: inventory_finished_goods
+    name_en: Inventories - finished goods
+    period_kind: instant
+    measurement_basis: carrying_amount
+  存货_自制半成品:
+    statement: 存货分类
+    row: [自制半成品]
+    values: [期初, 期末]
+    target: 存货_自制半成品
+    code: inventory_semi_finished_goods
+    name_en: Inventories - semi-finished goods
+    period_kind: instant
+    measurement_basis: carrying_amount
+  存货_周转材料:
+    statement: 存货分类
+    row: [周转材料]
+    values: [期初, 期末]
+    target: 存货_周转材料
+    code: inventory_turnover_materials
+    name_en: Inventories - turnover materials
+    period_kind: instant
+    measurement_basis: carrying_amount
+  存货_发出商品:
+    statement: 存货分类
+    row: [发出商品]
+    values: [期初, 期末]
+    target: 存货_发出商品
+    code: inventory_goods_shipped
+    name_en: Inventories - goods shipped
+    period_kind: instant
+    measurement_basis: carrying_amount
+  存货_包装物:
+    statement: 存货分类
+    row: [包装物]
+    values: [期初, 期末]
+    target: 存货_包装物
+    code: inventory_packaging
+    name_en: Inventories - packaging materials
+    period_kind: instant
+    measurement_basis: carrying_amount
+  存货_低值易耗品:
+    statement: 存货分类
+    row: [低值易耗品]
+    values: [期初, 期末]
+    target: 存货_低值易耗品
+    code: inventory_low_value_consumables
+    name_en: Inventories - low-value consumables
+    period_kind: instant
+    measurement_basis: carrying_amount
+  存货_委托加工物资:
+    statement: 存货分类
+    row: [委托加工物资]
+    values: [期初, 期末]
+    target: 存货_委托加工物资
+    code: inventory_consigned_processing_materials
+    name_en: Inventories - consigned processing materials
+    period_kind: instant
+    measurement_basis: carrying_amount
+  存货_在途物资:
+    statement: 存货分类
+    row: [在途物资]
+    values: [期初, 期末]
+    target: 存货_在途物资
+    code: inventory_goods_in_transit
+    name_en: Inventories - goods in transit
+    period_kind: instant
+    measurement_basis: carrying_amount
 
 # 附注明细表（合并财务报表项目注释中的明细表）定位规则，与行业无关。
 # 科目的 statement 写这里的表名（如 存货分类），引擎按下列规则在附注中定位表格并重建。

@@ -6,7 +6,7 @@
 同时生成一个**按年镜像文件**（`target_xlsx_by_year`）：**一个 sheet 一年度、行 = 指标、列 = 公司**，
 每次主文件写完后由主文件整体重建（主文件中手工添加的指标行也会一并带入）。
 
-设计文档见 `/Users/curry_no_three/Desktop/白酒/财报PDF提取方案.md`。
+设计文档见 `/Users/curry_no_three/Desktop/白酒/财报PDF提取方案.md`；项目代码地图（模块职责、数据流转、配置、CLI）见 [docs/code-map.md](docs/code-map.md)。
 
 ## 目录结构
 
@@ -68,6 +68,30 @@ python3 -m venv .venv
 # 指定数据集自带的配置目录（配置随数据集走；缺省=仓库内 config/，也可用环境变量 ANTMAN_CONFIG_DIR）
 ./.venv/bin/python main.py --config-dir /Users/curry_no_three/Desktop/科技/config
 ```
+
+## SQLite 导出
+
+Excel 之外可同时把提取值写入 SQLite（3 张表 `company` / `metric` / `financial_fact` + 2 个视图），供跨公司、跨年度查询；
+设计与表结构（逐列中文注释）见 [docs/sqlite-export.md](docs/sqlite-export.md)，建表脚本为 `extractor/db_schema.sql`。
+
+```bash
+./.venv/bin/python main.py                          # 写配置 paths.database 指向的库
+./.venv/bin/python main.py --db /tmp/antman.db      # 临时指定库文件
+./.venv/bin/python main.py --no-db                  # 本次不写库
+./.venv/bin/python main.py --force                  # 重解析 PDF，并重写该年报的旧事实
+./.venv/bin/python -m unittest tests/test_db.py     # 单元测试
+```
+
+```sql
+-- 泸州老窖 2025 年报的营业收入
+SELECT f.value_num FROM v_fact_export f
+WHERE f.company_code = 'CN_000568' AND f.report_year = 2025
+  AND f.metric_code = 'revenue' AND f.period_role = 'current';
+```
+
+- 重复运行不会覆盖已有事实（与 Excel 一致）；`--force` 才重写。
+- 科目需在 `subject_dict.yaml` 配置 `code`（英文名）、`period_kind`，公司需在 `target_schema.yaml` 配置 `code`，否则不入库。
+- Excel 中的手工行/公式不入库；`_平均` 不落库，由期初/期末计算。
 
 ## 多数据集约定
 
